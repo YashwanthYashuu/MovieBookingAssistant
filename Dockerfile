@@ -2,20 +2,24 @@ FROM python:3.13.5-slim
 
 WORKDIR /app
 
+# Install system dependencies (only runs once unless the image base changes)
 RUN apt-get update && apt-get install -y \
     build-essential \
     curl \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt app/requirements.txt
+# Copy and install Python dependencies separately to leverage caching
+COPY requirements.txt ./
+RUN pip3 install --no-cache-dir -r requirements.txt
 
-RUN pip3 install -r requirements.txt
+# Now copy your application code
+COPY . .
 
-COPY ./ app/
-
+# Expose Streamlit default port
 EXPOSE 8501
 
-HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health
+# Optional: lightweight healthcheck for Streamlit
+HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health || exit 1
 
 ENTRYPOINT ["streamlit", "run", "ui_lang_app.py", "--server.port=8501", "--server.address=0.0.0.0"]
