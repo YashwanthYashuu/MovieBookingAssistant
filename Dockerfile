@@ -1,4 +1,4 @@
-FROM python:3.11.11-slim-bullseye
+FROM python:3.13.4-slim-bullseye
 
 WORKDIR /app
 
@@ -18,6 +18,12 @@ COPY . .
 
 ENV TZ=Asia/Kolkata
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+ENV HOME=/tmp
+ENV STREAMLIT_SERVER_HEADLESS=true
+
+RUN sudo mkdir -p /.streamlit
+RUN sudo chmod 777 /.streamlit
 
 # Expose Streamlit default port
 EXPOSE 8501
