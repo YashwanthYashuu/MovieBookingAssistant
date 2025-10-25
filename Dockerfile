@@ -1,4 +1,4 @@
-FROM python:3.13.4-slim-bullseye
+FROM python:3.11.11-slim-bullseye
 
 WORKDIR /app
 
