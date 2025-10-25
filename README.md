@@ -1,14 +1,15 @@
 ---
-title: Streamlit Template Space
+title: MovieBookingAssistant
 emoji: 🚀
 colorFrom: red
 colorTo: red
 sdk: docker
 app_port: 8501
 tags:
-  - streamlit
+- streamlit
 pinned: false
-short_description: Streamlit template space
+short_description: Smart AI assistant helps customer to purchase movie ticket
+license: mit
 ---
 
 # Welcome to Streamlit!
