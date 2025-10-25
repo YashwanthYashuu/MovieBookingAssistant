@@ -1,6 +1,6 @@
 import Initialize_db as db
 import json
-from langchain.schema import messages_from_dict
+from langchain_core.messages import messages_from_dict
 
 
 def get_user_conversation(user_name: str):
