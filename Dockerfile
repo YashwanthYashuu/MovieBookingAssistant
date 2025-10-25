@@ -16,6 +16,9 @@ RUN pip3 install --no-cache-dir -r requirements.txt
 # Now copy your application code
 COPY . .
 
+ENV TZ=Asia/Kolkata
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
 # Expose Streamlit default port
 EXPOSE 8501
 
