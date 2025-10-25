@@ -196,7 +196,7 @@ def analyze_query(state: AgentState) -> AgentState:
 
 Current date: {datetime.now()}
 
-Database schema:
+Database schema(SQLite):
 - movies(id: int, name: str)
 - theatres(id: int, name: str)
 - showtimes(id: int, movie_id: int, theatre_id: int, showtime: timestamp, price: int)
@@ -216,6 +216,7 @@ Important instructions:
 - **Do not hardcode** resolved values into later steps — always use the variable name (e.g., use `corrected_theatre_name`).
 - While fetching the show times please also show the theatre names
 - correct the entities names like theatre, movie before quering in sql db
+- always keep in mind about the current date while showing movie details because no one wants to book ticket before current time
 
 Examples of when to use tools:
 - "Show me theatres playing Avatar" → Use movie_entity_correction, then query_database
