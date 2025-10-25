@@ -6,7 +6,6 @@ RapidFuzz
 langchain-chroma
 langchain-community
 langchain-openai
-langchain-schema
 langchain-core
 langgraph
 psycopg2-binary
