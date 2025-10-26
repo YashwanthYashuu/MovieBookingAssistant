@@ -242,7 +242,6 @@ def execute_tools(state: AgentState) -> AgentState:
     """Execute tool calls from the LLM."""
     tool_node = ToolNode(tools)
     result = tool_node.invoke(state)
-    state["current_flow_messages"] = result['messages']
     return result
 
 def generate_response(state: AgentState) -> AgentState:
@@ -253,17 +252,17 @@ def generate_response(state: AgentState) -> AgentState:
     # Check if this is a tool result
     if hasattr(last_message, 'tool_calls'):
         # Get tool results
-        system_prompt = f"""You are a friendly movie booking assistant. 
+#         system_prompt = f"""You are a friendly movie booking assistant. 
         
-Based on the tool results, provide a natural, helpful response to the user.
-If a booking was successful, congratulate them and provide the details.
-If information was found, present it clearly.
-If nothing was found, politely inform the user and offer to help in another way.
+# Based on the tool results, provide a natural, helpful response to the user.
+# If a booking was successful, congratulate them and provide the details.
+# If information was found, present it clearly.
+# If nothing was found, politely inform the user and offer to help in another way.
 
-Current date: {datetime.now()}
-"""
-        messages = [SystemMessage(content=system_prompt)] + state["messages"]
-        response = llm.invoke(messages)
+# Current date: {datetime.now()}
+# """
+#         messages = [SystemMessage(content=system_prompt)] + state["messages"]
+#         response = llm.invoke(messages)
         
         # Check for booking success
         booking_response = {"movie": None}
@@ -283,8 +282,7 @@ Current date: {datetime.now()}
                 except:
                     pass
                     
-        return {
-            "messages": [response],
+        return { 
             "booking_response": booking_response
         }
     
