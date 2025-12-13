@@ -4,7 +4,7 @@ import time
 from langgraph_code import run_agent
 from utils import get_user_conversation
 import utils
-from langchain.schema import messages_to_dict
+from langchain_core.messages import messages_to_dict
 
 # Set page config
 st.set_page_config(page_title="Movie Booking Chat", page_icon="🎬", layout="wide")
