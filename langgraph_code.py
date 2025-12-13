@@ -12,7 +12,8 @@ from langchain_core.messages import messages_to_dict
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 import operator
-import Initialize_db
+import Initialize_db as db
+import time
 
 load_dotenv()
 
@@ -20,7 +21,7 @@ load_dotenv()
 DB_PATH = "movie_booking_details.db"
 
 # Initialize LLM
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+llm = ChatOpenAI(model="gpt-4o-mini",temperature=0)
 
 # ============================================================================
 # State Definition
@@ -39,21 +40,21 @@ class AgentState(TypedDict):
 # Database Functions
 # ============================================================================
 
-def execute_query(sql: str) -> list:
-    """Execute SQL query and return results."""
-    try:
-        print(sql)
-        conn = sqlite3.connect(DB_PATH)
-        cur = conn.cursor()
-        cur.execute(sql)
-        results = [i for i in cur.fetchall()]
-        if len(results) == 1 and len(results[0]) == 1:
-            results = results[0][0]
-        conn.close()
-        return results
-    except Exception as e:
-        print(f"[SQL Error] {e}")
-        return []
+# def execute_query(sql: str) -> list:
+#     """Execute SQL query and return results."""
+#     try:
+#         print(sql)
+#         conn = sqlite3.connect(DB_PATH)
+#         cur = conn.cursor()
+#         cur.execute(sql)
+#         results = [i for i in cur.fetchall()]
+#         if len(results) == 1 and len(results[0]) == 1:
+#             results = results[0][0]
+#         conn.close()
+#         return results
+#     except Exception as e:
+#         print(f"[SQL Error] {e}")
+#         return []
 
 def fuzzy_search(user_input: str, data_list: dict) -> str:
     """Perform fuzzy matching on input."""
@@ -68,39 +69,67 @@ def fuzzy_search(user_input: str, data_list: dict) -> str:
 # Tool Definitions
 # ============================================================================
 
+# @tool
+# def movie_entity_correction(movie_name: str) -> str:
+#     """Corrects fuzzy or misspelled movie names.
+    
+#     Args:
+#         movie_name: The movie name to correct
+    
+#     Returns:
+#         Corrected movie name or None if not found
+#     """
+#     conn = sqlite3.connect(DB_PATH)
+#     cur = conn.cursor()
+#     cur.execute("SELECT DISTINCT name FROM movies")
+#     results = {i[0].lower(): i[0] for i in cur.fetchall()}
+#     conn.close()
+#     result = fuzzy_search(movie_name, results)
+#     return result if result else f"Movie '{movie_name}' not found"
+
 @tool
 def movie_entity_correction(movie_name: str) -> str:
     """Corrects fuzzy or misspelled movie names.
     
     Args:
         movie_name: The movie name to correct
-    
     Returns:
         Corrected movie name or None if not found
     """
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-    cur.execute("SELECT DISTINCT name FROM movies")
-    results = {i[0].lower(): i[0] for i in cur.fetchall()}
-    conn.close()
+    results = db.get_results_as_dframe("SELECT DISTINCT name FROM movies")
+    results = {i.lower(): i for i in results['name']}
+    print(results)
     result = fuzzy_search(movie_name, results)
     return result if result else f"Movie '{movie_name}' not found"
 
+# @tool
+# def theatre_entity_correction(theatre_name: str) -> str:
+#     """Corrects fuzzy or misspelled theatre names.
+    
+#     Args:
+#         theatre_name: The theatre name to correct
+    
+#     Returns:
+#         Corrected theatre name or None if not found
+#     """
+#     conn = sqlite3.connect(DB_PATH)
+#     cur = conn.cursor()
+#     cur.execute("SELECT DISTINCT name FROM theatres")
+#     results = {i[0].lower(): i[0] for i in cur.fetchall()}
+#     conn.close()
+#     result = fuzzy_search(theatre_name, results)
+#     return result if result else f"Theatre '{theatre_name}' not found"
 @tool
 def theatre_entity_correction(theatre_name: str) -> str:
     """Corrects fuzzy or misspelled theatre names.
     
     Args:
-        theatre_name: The theatre name to correct
-    
+        theatre_name: The theatre name to correct           
     Returns:
         Corrected theatre name or None if not found
     """
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-    cur.execute("SELECT DISTINCT name FROM theatres")
-    results = {i[0].lower(): i[0] for i in cur.fetchall()}
-    conn.close()
+    results = db.get_results_as_dframe("SELECT DISTINCT name FROM theatres")
+    results = {i.lower(): i for i in results['name']}
     result = fuzzy_search(theatre_name, results)
     return result if result else f"Theatre '{theatre_name}' not found"
 
@@ -114,10 +143,10 @@ def query_database(query: str) -> str:
     Returns:
         Query results as string
     """
-    result = execute_query(query)
-    return str(result) if result else "No results found"
+    result = db.get_results_as_dframe(query)
+    return str(result) if not result.empty else "No results found"
 
-@tool
+
 def verify_show(movie: str, theatre: str, showtime: str) -> str:
     """Verifies if a show exists at the specified time.
     
@@ -130,11 +159,11 @@ def verify_show(movie: str, theatre: str, showtime: str) -> str:
         Verification status
     """
     sql = f"""SELECT showtime FROM showtimes 
-              WHERE movie_id = (SELECT id FROM movies WHERE name = '{movie}')
-              AND theatre_id = (SELECT id FROM theatres WHERE name = '{theatre}')
-              AND showtime = '{showtime}'"""
-    results = execute_query(sql)
-    return "verified_exist" if results else "not_exists"
+            WHERE movie_id = (SELECT id FROM movies WHERE name = '{movie}')
+            AND theatre_id = (SELECT id FROM theatres WHERE name = '{theatre}')
+            AND showtime = '{showtime}'"""
+    results = db.get_results_as_dframe(sql)
+    return "verified_exist" if len(results) == 1 else "not_exists"
 
 
 @tool
@@ -149,14 +178,14 @@ def book_ticket(movie: str, theatre: str, showtime: str) -> str:
     Returns:
         Booking confirmation or error message
     """
-    verification = verify_show.invoke({"movie": movie, "theatre": theatre, "showtime": showtime})
-     
-    
+    verification = verify_show( movie,  theatre, showtime)
+
+
     if verification == "verified_exist":
-        price = execute_query(f"""SELECT showtime,price FROM showtimes 
-              WHERE movie_id = (SELECT id FROM movies WHERE name = '{movie}')
-              AND theatre_id = (SELECT id FROM theatres WHERE name = '{theatre}')
-              AND showtime = '{showtime}'""")[0][1]
+        price = db.get_results_as_dframe(f"""SELECT showtime,price FROM showtimes 
+            WHERE movie_id = (SELECT id FROM movies WHERE name = '{movie}')
+            AND theatre_id = (SELECT id FROM theatres WHERE name = '{theatre}')
+            AND showtime = '{showtime}'""")['price'][0]
     
         return json.dumps({
             "status": "success",
@@ -164,8 +193,8 @@ def book_ticket(movie: str, theatre: str, showtime: str) -> str:
             "theatre": theatre,
             "showtime": showtime,
             "price":price,
-            "image_url": Initialize_db.movie_data[movie],
-            "message": f"Enjoy the show!\n\nMovie: {movie}\nTheatre: {theatre}\nTime: {showtime}"
+            "image_url": db.movie_data[movie],
+            "message": f"Book the ticket and enjoy the show!\n\nMovie: {movie}\nTheatre: {theatre}\nTime: {showtime}"
         })
     else:
         return json.dumps({
@@ -178,7 +207,6 @@ tools = [
     movie_entity_correction,
     theatre_entity_correction,
     query_database,
-    verify_show,
     book_ticket
 ]
 
@@ -191,12 +219,12 @@ llm_with_tools = llm.bind_tools(tools)
 
 def analyze_query(state: AgentState) -> AgentState:
     """Analyze user query and decide if tools are needed."""
-    
+    start = time.time()
     system_prompt = f"""You are a helpful movie booking assistant with access to tools.
 
 Current date: {datetime.now()}
 
-Database schema(SQLite):
+Database schema(SQL):
 - movies(id: int, name: str)
 - theatres(id: int, name: str)
 - showtimes(id: int, movie_id: int, theatre_id: int, showtime: timestamp, price: int)
@@ -205,8 +233,7 @@ You have access to these tools:
 - movie_entity_correction: Correct movie names
 - theatre_entity_correction: Correct theatre names
 - query_database: Execute SQL queries
-- verify_show: Check if a show exists
-- book_ticket: Book a ticket
+- book_ticket: Helping user to provide a movie details for booking
 
 For queries that need information from the database, use the appropriate tools.
 For casual conversation or when you can answer directly, respond naturally without tools.
@@ -220,7 +247,7 @@ Important instructions:
 
 Examples of when to use tools:
 - "Show me theatres playing Avatar" → Use movie_entity_correction, then query_database
-- "Book Avatar at PVR at 7 PM" → Use movie_entity_correction, theatre_entity_correction, then book_ticket
+- "Book Avatar at PVR at 7 PM" → Use movie_entity_correction, theatre_entity_correction, then for help book_ticket
 - "What movies are available?" → Use query_database
 
 Examples of when NOT to use tools:
@@ -231,7 +258,8 @@ Examples of when NOT to use tools:
     messages = [SystemMessage(content=system_prompt)] + state["messages"]
     response = llm_with_tools.invoke(messages)
 
-    print(response.content)
+    end = time.time()
+    print(response.content,'\n', "Time Taken - ", end-start)
     
     return {
         "messages": [response],
@@ -355,7 +383,7 @@ def run_agent(conversation_history, user_input):
         conversation_history = []
 
     history_length = len(conversation_history)
-      
+    
     conversation_history.append(HumanMessage(content=user_input))
         
         # Run the graph
@@ -372,6 +400,7 @@ def run_agent(conversation_history, user_input):
     
     if check_book_ticket_success(result['messages']):
         result["booking_response"]["movie"] = None
+    
 
     # Get final response
     final_message = result["messages"][-1]
