@@ -4,7 +4,7 @@ import time
 from langgraph_code import run_agent
 from utils import get_user_conversation
 import utils
-from langchain_core.messages import messages_to_dict
+from langchain.schema import messages_to_dict
 
 # Set page config
 st.set_page_config(page_title="Movie Booking Chat", page_icon="🎬", layout="wide")
@@ -100,10 +100,128 @@ def login_page():
         st.info("💡 Tip: Your username will be used to save your conversation history")
 
 # ==================== CHAT PAGE ====================
+# def chat_page():
+#     st.title("🎬 Movie Booking Assistant")
+    
+#     # Custom CSS for chat alignment
+#     st.markdown("""
+#     <style>
+#     /* User messages (right aligned) */
+#     div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
+#         flex-direction: row-reverse !important;
+#     }
+
+#     div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) div[data-testid="stChatMessageContent"] {
+#         background-color: transparent !important;
+#         border: none !important;
+#         padding: 4px 5px !important;
+#         margin-left: auto !important;
+#         margin-right: 10px !important;
+#         max-width: 100% !important;
+#     }
+
+#     div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) p {
+#         text-align: right !important;
+#         color: #000 !important;
+#     }
+
+#     /* Assistant messages (left aligned) */
+#     div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) div[data-testid="stChatMessageContent"] {
+#         background-color: transparent !important;
+#         border: none !important;
+#         padding: 4x 5px !important;
+#         max-width: 100% !important;
+#     }
+
+#     div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) p {
+#         text-align: left !important;
+#         color: #000 !important;
+#     }
+#     </style>
+# """, unsafe_allow_html=True)
+
+    
+#     # Display chat messages
+#     for message in st.session_state.messages:
+#         with st.chat_message(message["role"]):
+#             st.markdown(message["content"], unsafe_allow_html=True)
+            
+#             # If message has booking button
+#             if message["role"] == "assistant" and "show_button" in message and message["show_button"]:
+#                 col1, col2, col3 = st.columns([1, 1, 2])
+#                 with col1:
+#                     if st.button("🎟️ Book Tickets", key=f"book_{message['id']}"):
+#                         st.session_state.page = "booking"
+#                         st.rerun()
+    
+#     # Chat input
+#     if prompt := st.chat_input("Ask about movies or book tickets..."):
+#         # Add user message
+#         st.session_state.messages.append({"role": "user", "content": prompt})
+        
+#         with st.chat_message("user"):
+#             st.markdown(prompt, unsafe_allow_html=True)
+        
+#         request_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+#         start = time.time()
+#         user_message = prompt
+#         user_id = st.session_state.user_name
+
+#         # Get conversation history
+#         conversation_history = get_user_conversation(user_id)
+
+#         # Get response from agent
+#         output_json, response = run_agent(conversation_history, prompt)
+#         print("time taken:", time.time() - start)
+#         response_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+#         history = messages_to_dict(output_json['messages'])
+
+#         utils.update_conversation(user_id, user_message, request_timestamp, response, response_timestamp, history)
+        
+#         # Display assistant response
+#         with st.chat_message("assistant"):
+#             st.markdown(response)
+            
+#             # If movie is found, show book button
+#             if output_json['booking_response']["movie"] is not None:
+#                 st.session_state.booking_data = output_json['booking_response']
+#                 msg_id = len(st.session_state.messages)
+                
+#                 col1, col2, col3 = st.columns([1, 1, 2])
+#                 with col1:
+#                     if st.button("🎟️ Book Tickets", key=f"book_new"):
+#                         st.session_state.page = "booking"
+#                         st.rerun()
+                
+#                 # Save message with button flag
+#                 st.session_state.messages.append({
+#                     "role": "assistant",
+#                     "content": response,
+#                     "show_button": True,
+#                     "id": msg_id
+#                 })
+#             else:
+#                 st.session_state.messages.append({
+#                     "role": "assistant",
+#                     "content": response,
+#                     "show_button": False
+#                 })
+    
+#     # Sidebar
+#     with st.sidebar:
+#         st.header("Chat Options")
+#         if st.button("🗑️ Clear Chat"):
+#             st.session_state.messages = []
+#             st.session_state.booking_data = {}
+#             st.rerun()
+        
+#         st.divider()
+#         st.write(f"**Messages:** {len(st.session_state.messages)}")
 def chat_page():
     st.title("🎬 Movie Booking Assistant")
     
-    # Custom CSS for chat alignment
+    # Custom CSS for better UI
     st.markdown("""
     <style>
     /* User messages (right aligned) */
@@ -129,7 +247,7 @@ def chat_page():
     div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) div[data-testid="stChatMessageContent"] {
         background-color: transparent !important;
         border: none !important;
-        padding: 4x 5px !important;
+        padding: 4px 5px !important;
         max-width: 100% !important;
     }
 
@@ -137,9 +255,127 @@ def chat_page():
         text-align: left !important;
         color: #000 !important;
     }
+    
+    /* Welcome card styling */
+    .welcome-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem;
+        border-radius: 15px;
+        color: white;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .welcome-title {
+        font-size: 1.8rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+    }
+    
+    .welcome-subtitle {
+        font-size: 1rem;
+        opacity: 0.9;
+    }
+    
+    /* Quick action buttons */
+    .quick-action-btn {
+        background-color: #f0f2f6;
+        border: 2px solid #e0e2e6;
+        border-radius: 10px;
+        padding: 1rem;
+        margin: 0.5rem 0;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-align: left;
+    }
+    
+    .quick-action-btn:hover {
+        background-color: #667eea;
+        border-color: #667eea;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+    }
+    
+    /* Features list */
+    .feature-item {
+        display: flex;
+        align-items: center;
+        padding: 0.5rem 0;
+        font-size: 0.95rem;
+    }
+    
+    .feature-icon {
+        margin-right: 0.5rem;
+        font-size: 1.2rem;
+    }
     </style>
 """, unsafe_allow_html=True)
 
+    # Show welcome message and instructions if no messages
+    if len(st.session_state.messages) == 0:
+        st.markdown("""
+        <div class="welcome-card">
+            <div class="welcome-title">👋 Welcome to Movie Booking Assistant!</div>
+            <div class="welcome-subtitle">Your personal AI concierge for seamless movie bookings</div>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        # Quick Start Guide
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("### 🚀 Quick Start")
+            st.markdown("""
+            <div class="feature-item">
+                <span class="feature-icon">💬</span>
+                <span>Chat naturally about movies you want to watch</span>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">🎯</span>
+                <span>Get personalized movie recommendations</span>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">🎟️</span>
+                <span>Book tickets in just a few clicks</span>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">📍</span>
+                <span>Find showtimes at nearby theaters</span>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with col2:
+            st.markdown("### 💡 Example Queries")
+            
+            example_queries = [
+                "🎬 Show me action movies playing today",
+                "🌟 What are the top-rated movies this week?",
+                "🎭 I want to watch a comedy with friends",
+                "📅 Book tickets for Avatar this Friday"
+            ]
+            
+            for query in example_queries:
+                if st.button(query, key=query, use_container_width=True):
+                    # Simulate user clicking on example
+                    st.session_state.example_query = query.split(" ", 1)[1]  # Remove emoji
+                    st.rerun()
+        
+        # How it works section
+        st.markdown("### 📖 How It Works")
+        steps_col1, steps_col2, steps_col3 = st.columns(3)
+        
+        with steps_col1:
+            st.info("**Step 1: Tell Me**\n\nDescribe what movie you're interested in or ask for recommendations")
+        
+        with steps_col2:
+            st.success("**Step 2: Choose**\n\nBrowse options and select your preferred movie and showtime")
+        
+        with steps_col3:
+            st.warning("**Step 3: Book**\n\nClick the booking button to complete your reservation")
+        
+        st.divider()
+        st.markdown("**✨ Tip:** Just start typing in the chat box below to begin your movie journey!")
     
     # Display chat messages
     for message in st.session_state.messages:
@@ -150,28 +386,40 @@ def chat_page():
             if message["role"] == "assistant" and "show_button" in message and message["show_button"]:
                 col1, col2, col3 = st.columns([1, 1, 2])
                 with col1:
-                    if st.button("🎟️ Book Tickets", key=f"book_{message['id']}"):
+                    if st.button("🎟️ Book Tickets", key=f"book_{message['id']}", type="primary"):
                         st.session_state.page = "booking"
                         st.rerun()
     
+    # Handle example query if set
+    prompt_input = None
+    if hasattr(st.session_state, 'example_query'):
+        prompt_input = st.session_state.example_query
+        delattr(st.session_state, 'example_query')
+    
     # Chat input
-    if prompt := st.chat_input("Ask about movies or book tickets..."):
+    if prompt := st.chat_input("Ask about movies or book tickets...", key="chat_input"):
+        prompt_input = prompt
+    
+    if prompt_input:
         # Add user message
-        st.session_state.messages.append({"role": "user", "content": prompt})
+        st.session_state.messages.append({"role": "user", "content": prompt_input})
         
         with st.chat_message("user"):
-            st.markdown(prompt, unsafe_allow_html=True)
+            st.markdown(prompt_input, unsafe_allow_html=True)
         
         request_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        user_message = prompt
+        start = time.time()
+        user_message = prompt_input
         user_id = st.session_state.user_name
 
         # Get conversation history
         conversation_history = get_user_conversation(user_id)
 
-        # Get response from agent
-        output_json, response = run_agent(conversation_history, prompt)
+        # Get response from agent with loading indicator
+        with st.spinner("🎬 Agent is Thinking ..."):
+            output_json, response = run_agent(conversation_history, prompt_input)
         
+        print("time taken:", time.time() - start)
         response_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         history = messages_to_dict(output_json['messages'])
@@ -187,9 +435,11 @@ def chat_page():
                 st.session_state.booking_data = output_json['booking_response']
                 msg_id = len(st.session_state.messages)
                 
+                st.success("✅ Movie found! Ready to book your tickets?")
+                
                 col1, col2, col3 = st.columns([1, 1, 2])
                 with col1:
-                    if st.button("🎟️ Book Tickets", key=f"book_new"):
+                    if st.button("🎟️ Book Tickets", key=f"book_new", type="primary"):
                         st.session_state.page = "booking"
                         st.rerun()
                 
@@ -206,17 +456,43 @@ def chat_page():
                     "content": response,
                     "show_button": False
                 })
+        
+        st.rerun()
     
-    # Sidebar
+    # Enhanced Sidebar
     with st.sidebar:
-        st.header("Chat Options")
-        if st.button("🗑️ Clear Chat"):
+        st.header("💬 Chat Options")
+        
+        # Stats display
+        st.metric(label="Messages", value=len(st.session_state.messages))
+        
+        if st.button("🗑️ Clear Chat", use_container_width=True, type="secondary"):
             st.session_state.messages = []
             st.session_state.booking_data = {}
             st.rerun()
         
         st.divider()
-        st.write(f"**Messages:** {len(st.session_state.messages)}")
+        
+        # Help section
+        with st.expander("❓ Need Help?"):
+            st.markdown("""
+            **Common Questions:**
+            - "What movies are playing today?"
+            - "Show me comedy movies"
+            - "Book tickets for [Movie Name]"
+            - "What's the rating of [Movie]?"
+            
+            **Features:**
+            - Natural language understanding
+            - Real-time availability
+            - Instant booking
+            - Personalized recommendations
+            """)
+        
+        # User info
+        if 'user_name' in st.session_state:
+            st.divider()
+            st.caption(f"👤 Logged in as: **{st.session_state.user_name}**")
 
 # ==================== BOOKING PAGE ====================
 def booking_page():
