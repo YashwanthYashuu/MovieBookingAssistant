@@ -187,13 +187,22 @@ def book_ticket(movie: str, theatre: str, showtime: str) -> str:
             AND theatre_id = (SELECT id FROM theatres WHERE name = '{theatre}')
             AND showtime = '{showtime}'""")['price'][0]
     
+        # Extract image URL from movie_data (handles both old and new format)
+        image_url = ""
+        if movie in db.movie_data:
+            movie_info = db.movie_data[movie]
+            if isinstance(movie_info, dict):
+                image_url = movie_info.get('image_url', '')
+            else:
+                image_url = movie_info
+    
         return json.dumps({
             "status": "success",
             "movie": movie,
             "theatre": theatre,
             "showtime": showtime,
             "price":price,
-            "image_url": db.movie_data[movie],
+            "image_url": image_url,
             "message": f"Book the ticket and enjoy the show!\n\nMovie: {movie}\nTheatre: {theatre}\nTime: {showtime}"
         })
     else:
@@ -225,9 +234,9 @@ def analyze_query(state: AgentState) -> AgentState:
 Current date: {datetime.now()}
 
 Database schema(SQL):
-- movies(id: int, name: str)
+- movies(id: int, name: str, genre: str)
 - theatres(id: int, name: str)
-- showtimes(id: int, movie_id: int, theatre_id: int, showtime: timestamp, price: int)
+- showtimes(id: int, movie_id: int, theatre_id: int, showtime: timestamp, price: float)
 
 You have access to these tools:
 - movie_entity_correction: Correct movie names

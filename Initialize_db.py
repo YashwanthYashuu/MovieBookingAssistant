@@ -292,8 +292,13 @@ def initialize_movie_booking_db():
             cursor.execute("ALTER TABLE theatres AUTO_INCREMENT = 1")
             cursor.execute("ALTER TABLE showtimes AUTO_INCREMENT = 1")
             
-            # insert movies and theatres in batch
-            cursor.executemany("INSERT IGNORE INTO movies (name) VALUES (%s)", [(m,) for m in movies])
+            # insert movies with genre and theatres in batch
+            movies_data = []
+            for movie_name in movies:
+                genre = movie_data[movie_name].get('genre', 'Unknown') if isinstance(movie_data[movie_name], dict) else 'Unknown'
+                movies_data.append((movie_name, genre))
+            
+            cursor.executemany("INSERT IGNORE INTO movies (name, genre) VALUES (%s, %s)", movies_data)
             cursor.executemany("INSERT IGNORE INTO theatres (name) VALUES (%s)", [(t,) for t in theatres])
             
             # prepare showtime rows in memory and insert in one batch
@@ -381,7 +386,25 @@ def initialize_movie_booking_db():
 #         print(f"Verification error: {e}")
 
 
+def ensure_genre_column():
+    """Ensure genre column exists in movies table."""
+    try:
+        with get_cursor() as cursor:
+            # Check if genre column exists
+            cursor.execute("SHOW COLUMNS FROM movies LIKE 'genre'")
+            result = cursor.fetchone()
+            
+            if not result:
+                # Add genre column if it doesn't exist
+                cursor.execute("ALTER TABLE movies ADD COLUMN genre VARCHAR(50) DEFAULT 'Unknown'")
+                print("✓ Added 'genre' column to movies table")
+            else:
+                print("✓ Genre column already exists in movies table")
+    except Exception as e:
+        print(f"Error ensuring genre column: {e}")
+
 print("Initializing movie booking database...")
+ensure_genre_column()
 initialize_movie_booking_db()
 print("\n" + "="*50)
 
