@@ -1,8 +1,8 @@
 ---
 title: MovieBookingAssistant
 emoji: 🚀
-colorFrom: red
-colorTo: red
+colorFrom: yellow
+colorTo: yellow
 sdk: docker
 app_port: 8501
 tags:
